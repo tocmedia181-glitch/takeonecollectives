@@ -191,4 +191,7 @@ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)$$('#
 addEventListener('scroll',()=>{$('#bar').style.width=scrollY/(document.documentElement.scrollHeight-innerHeight)*100+'%'},{passive:true});
 setInterval(()=>{const t=performance.now()/1000|0,f=(performance.now()/40|0)%25,p=n=>String(n).padStart(2,'0');$('#tc').textContent=`00:${p(t/60|0)}:${p(t%60)}:${p(f)}`},80);
 addEventListener('load',()=>setTimeout(()=>$('#pre').classList.add('hide'),900));
-</script></body></html>
+</script>
+<script src="config.js"></script>
+<script src="works.js"></script>
+</body></html>
