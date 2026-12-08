@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>TOC Admin | Manage works</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Inter:wght@300;400;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0b0a;--bg2:#171512;--ac:#e9a23b;--t:#efe9dc;--m:#908a7d;--line:#2a2723;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:400 16px/1.6 Inter,system-ui,sans-serif}
+h1,h2{font-family:Anton,'Arial Narrow',Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.02em;margin:0 0 10px;line-height:1.05}
+.stripe{height:4px;background:var(--ac)}
+.w{max-width:900px;margin:0 auto;padding:40px 22px 80px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.eb{font-size:13px;letter-spacing:.3em;color:var(--ac);text-transform:uppercase}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:0;padding:26px;margin-bottom:26px}
+label{display:grid;gap:6px;font-size:14px;color:var(--m);margin-bottom:14px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:0;color:var(--t);padding:12px 14px;font:inherit;min-height:48px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{background:var(--ac);color:#17110a;border:1px solid var(--ac);border-radius:0;padding:12px 26px;font:500 16px Inter,sans-serif;min-height:46px;cursor:pointer}
+.btn.o{background:none;color:var(--ac)}
+.btn:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+#st{color:var(--m);font-size:14px;margin:12px 0 0;min-height:22px}
+#st.err{color:#ff8a80}
+.item{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.th{width:84px;height:62px;border-radius:0;background:#25272b;object-fit:cover;flex:none;display:grid;place-items:center;color:var(--ac);font-size:12px}
+.item div{flex:1;min-width:0}.item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item small{color:var(--m)}
+.del{background:none;border:1px solid var(--line);color:var(--t);border-radius:0;padding:8px 16px;min-height:44px;cursor:pointer;font:inherit}
+.del:hover{border-color:#ff8a80;color:#ff8a80}
+.hid{display:none}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+<div class="w">
+<div class="top"><div><div class="eb">TOC · Admin</div><h1>Manage works</h1></div>
+<div><a class="btn o" href="index.html" style="text-decoration:none;display:inline-block;line-height:22px">View site</a> <button class="btn o hid" id="out" type="button">Log out</button></div></div>
+
+<div class="card hid" id="setup"><h2>Setup needed</h2><p>Open <code>config.js</code> and paste your Supabase URL and anon key, then reload this page.</p></div>
+
+<form class="card hid" id="login">
+<h2>Admin login</h2>
+<label>Email<input id="em" type="email" required autocomplete="username"></label>
+<label>Password<input id="pw" type="password" required autocomplete="current-password"></label>
+<button class="btn" type="submit">Log in</button>
+</form>
+
+<div class="hid" id="app">
+<form class="card" id="up">
+<h2>Add a work</h2>
+<div class="row"><label>Title<input id="ti" placeholder="e.g. Boutique Identity"></label>
+<label>Category<select id="ty"><option>Films</option><option>Ads</option><option>Social media</option><option>Photography</option><option>Branding</option></select></label></div>
+<label>Description (optional)<input id="ds" placeholder="One line about the project"></label>
+<label>Files (images or video files)<input id="fi" type="file" multiple accept="image/*,video/*"></label>
+<label id="lkw">Or paste a YouTube / Vimeo link<input id="lk" placeholder="https://www.youtube.com/watch?v=..."></label>
+<button class="btn" id="add" type="submit">Upload</button>
+<p id="st" role="status"></p>
+</form>
+<div class="card"><h2>Published works</h2><div id="ls"></div></div>
+</div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
+<script>
+(function(){
+var C=window.TOC||{},$=function(i){return document.getElementById(i)},sb=null,LBL={};
+var ok=C.SUPABASE_URL&&!/YOUR_/.test(C.SUPABASE_URL)&&window.supabase;
+if(ok)sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+function say(m,e){var s=$('st');s.textContent=m||'';s.className=e?'err':''}
+function ui(on){$('login').classList.toggle('hid',on);$('app').classList.toggle('hid',!on);$('out').classList.toggle('hid',!on);if(on)load()}
+function pub(p){return C.SUPABASE_URL+'/storage/v1/object/public/works/'+p}
+function embed(u){var m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);if(m)return 'https://www.youtube.com/embed/'+m[1];m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/);return m?'https://player.vimeo.com/video/'+m[1]:''}
+function shrink(f){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);var x=c.getContext('2d');x.fillStyle='#1c1d20';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej()},'image/jpeg',.85)};im.onerror=rej;im.src=u})}
+function rid(){return Date.now()+'-'+Math.random().toString(36).slice(2,7)}
+async function load(){
+var r=await sb.from('works')
+  .select('*')
+  .order('created_at',{ascending:false});
+
+var box=$('ls');
+box.innerHTML='';
+
+if(r.error){
+  console.error('WORKS LOAD ERROR:',r.error);
+  box.textContent='Could not load works: '+r.error.message;
+  return;
+}
+if(r.error){box.textContent='Could not load works: '+r.error.message;return}
+if(!r.data.length){box.textContent='No works yet. Upload your first one above.';return}
+r.data.forEach(function(w){var row=document.createElement('div');row.className='item';var th;
+if(w.kind==='image'){th=document.createElement('img');th.src=pub(w.file_path);th.alt=''}else{th=document.createElement('span');th.textContent=w.kind==='video_file'?'VIDEO':'LINK'}
+th.className='th';var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');b.textContent=w.title;s.textContent=w.type+' · '+new Date(w.created_at).toLocaleDateString();d.appendChild(b);d.appendChild(s);
+var x=document.createElement('button');x.type='button';x.className='del';x.textContent='Delete';x.setAttribute('aria-label','Delete '+w.title);
+x.onclick=async function(){if(x.dataset.s!=='1'){x.dataset.s='1';x.textContent='Confirm?';setTimeout(function(){x.dataset.s='';x.textContent='Delete'},3500);return}
+if(w.file_path)await sb.storage.from('works').remove([w.file_path]);var e=await sb.from('works').delete().eq('id',w.id);if(e.error)say(e.error.message,1);load()};
+row.appendChild(th);row.appendChild(d);row.appendChild(x);box.appendChild(row)})}
+$('up').onsubmit=async function(e){e.preventDefault();var ty=$('ty').value,ti=$('ti').value.trim(),ds=$('ds').value.trim(),fs=[].slice.call($('fi').files),lk=$('lk').value.trim(),btn=$('add'),n=0;
+btn.disabled=true;say('');
+try{
+if(lk){var em=embed(lk);if(!em)throw new Error('Use a YouTube or Vimeo link.');
+var r=await sb.from('works').insert({title:ti||'Video',type:ty,kind:'video_link',link:em,description:ds||null});if(r.error)throw r.error;n++}
+if(!fs.length&&!n)throw new Error('Choose a file or paste a YouTube / Vimeo link.');
+for(var i=0;i<fs.length;i++){var f=fs[i],nm=ti?(fs.length>1?ti+' '+(i+1):ti):f.name.replace(/\.[^.]+$/,''),path,blob,ct,kind;
+if(f.type.indexOf('video/')===0){if(f.size>50e6)throw new Error('Video files must be under 50 MB. Use a YouTube or Vimeo link for larger videos.');blob=f;ct=f.type;kind='video_file';path='w/'+rid()+'.'+(f.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4')}
+else if(f.type.indexOf('image/')===0){say('Preparing '+(i+1)+' of '+fs.length+'…');blob=await shrink(f);ct='image/jpeg';kind='image';path='w/'+rid()+'.jpg'}
+else throw new Error('Only images and videos can be uploaded.');
+say('Uploading '+(i+1)+' of '+fs.length+'…');
+var u=await sb.storage.from('works').upload(path,blob,{contentType:ct});if(u.error)throw u.error;
+var ins=await sb.from('works').insert({title:nm,type:ty,kind:kind,file_path:path,description:ds||null});if(ins.error){await sb.storage.from('works').remove([path]);throw ins.error}n++}
+$('ti').value='';$('ds').value='';$('fi').value='';$('lk').value='';say(n+' work'+(n>1?'s':'')+' published. Visitors can see '+(n>1?'them':'it')+' now.');load()}
+catch(er){say(er.message||'Upload failed. Check your connection and try again.',1)}
+btn.disabled=false};
+$('login').onsubmit=async function(e){e.preventDefault();var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(r.error){alert_(r.error.message)}else ui(true)};
+function alert_(m){var p=$('login').querySelector('p');if(!p){p=document.createElement('p');p.style.color='#ff8a80';$('login').appendChild(p)}p.textContent=m}
+$('out').onclick=async function(){await sb.auth.signOut();ui(false)};
+if(!sb)$('setup').classList.remove('hid');
+else sb.auth.getSession().then(function(r){ui(!!r.data.session)});
+})();
+</script>
+</body>
+</html>
