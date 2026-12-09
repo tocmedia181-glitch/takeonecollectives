@@ -80,7 +80,9 @@ footer{border-top:1px solid var(--ln);padding:5rem 0 2.5rem}footer .end{font:400
 .split,.vid,.fg{grid-template-columns:1fr}.steps{grid-template-columns:1fr;border-left:1px solid #3a352e;margin-left:4px}.steps li{border-top:0;padding:0 0 2rem 1.6rem}.steps li::before{top:.5rem;left:-4px}.cols{grid-template-columns:1fr}}
 @media(max-width:640px){.proj,form,.facts{grid-template-columns:1fr}.pc:first-child .th{aspect-ratio:16/9}.lb span:last-child{display:none}}
 @media(prefers-reduced-motion:reduce){*,#hero::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-</style></head>
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
 <body>
 <div id="pre"><img data-logo alt=""><span>ROLLING…</span></div><div id="bar"></div>
 <header class="nav"><a class="brand" href="#hero"><img data-logo alt="Take 1 Collectives Media logo"><span>Take 1 Collectives</span></a>
@@ -179,13 +181,68 @@ if(t.closest('#menu')||t.closest('#burger')){const b=$('#burger'),o=t.id=='burge
 $('#md').addEventListener('click',e=>{if(e.target.id=='md')close()});
 $('#vp').addEventListener('click',()=>{opener=$('#vp');show(V,cv)});$('#vp').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();opener=$('#vp');show(V,cv)}});
 document.addEventListener('keydown',e=>{if(!$('#md').classList.contains('open'))return;if(e.key=='Escape')close();if(e.key=='ArrowRight'&&L.length>1)show(L,(ix+1)%L.length);if(e.key=='ArrowLeft'&&L.length>1)show(L,(ix-1+L.length)%L.length)});
-$('#cf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;let ok=true;
-const chk=(n,t,m)=>{const el=f[n],er=el.parentNode.querySelector('.err'),bad=!t(el.value.trim());el.setAttribute('aria-invalid',bad);er.textContent=bad?m:'';if(bad)ok=false};
-chk('name',v=>v.length>1,'Enter your name.');chk('email',v=>/^\S+@\S+\.\S+$/.test(v),'Enter a valid email address.');chk('phone',v=>/^\+?[\d\s()-]{7,}$/.test(v),'Enter a valid phone number.');chk('service',v=>v,'Choose a service.');chk('message',v=>v.length>=15,'Add a little more detail (15 characters or more).');
-if(!ok||f.website.value)return;const o=$('#fm');o.textContent='Sending…';const d=Object.fromEntries(new FormData(f));
-try{if(C.endpoint){const r=await fetch(C.endpoint,{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)});if(!r.ok)throw 0;o.textContent='Thank you. Your enquiry has been sent.';f.reset()}
-else if(em){location.href=`mailto:${C.email}?subject=${encodeURIComponent('Enquiry: '+d.service)}&body=${encodeURIComponent(`Name: ${d.name}\nBusiness: ${d.business}\nEmail: ${d.email}\nPhone: ${d.phone}\n\n${d.message}`)}`;o.textContent='Opening your email app…'}
-else o.textContent='Your form is valid. Add an email or form endpoint in CONFIG to receive enquiries.'}catch(x){o.textContent='Could not send. Please email us directly.'}});
+
+emailjs.init({
+  publicKey: "IYjN6CuAOd1wjyVay"
+});
+
+$('#cf').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const f = e.target;
+  let ok = true;
+
+  const chk = (n, test, message) => {
+    const el = f.elements[n];
+    const er = el.parentNode.querySelector('.err');
+    const bad = !test(el.value.trim());
+
+    el.setAttribute('aria-invalid', bad);
+    er.textContent = bad ? message : '';
+
+    if (bad) ok = false;
+  };
+
+  chk('name', v => v.length > 1, 'Enter your name.');
+  chk('email', v => /^\S+@\S+\.\S+$/.test(v), 'Enter a valid email address.');
+  chk('phone', v => /^\+?[\d\s()-]{7,}$/.test(v), 'Enter a valid phone number.');
+  chk('service', v => v, 'Choose a service.');
+  chk('message', v => v.length >= 15, 'Add a little more detail (15 characters or more).');
+
+  if (!ok || f.elements['website'].value) return;
+
+  const status = $('#fm');
+  const button = f.querySelector('button[type="submit"]');
+
+  status.textContent = 'Sending your enquiry…';
+  button.disabled = true;
+
+  try {
+    await emailjs.sendForm(
+      'service_ammrqsf',
+      'template_1g704lt',
+      f
+    );
+
+    status.textContent = 'Thank you! Your enquiry has been sent successfully.';
+    f.reset();
+
+    f.querySelectorAll('[aria-invalid]').forEach(el => {
+      el.removeAttribute('aria-invalid');
+    });
+
+    f.querySelectorAll('.err').forEach(el => {
+      el.textContent = '';
+    });
+
+  } catch (error) {
+    console.error('EmailJS error:', error);
+    status.textContent = 'Sorry, your enquiry could not be sent. Please try again or email us directly.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
 const secs=$$('main section[id]');
 const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)$$('#menu a').forEach(a=>a.classList.toggle('on',a.hash=='#'+en.target.id))}),{rootMargin:'-45% 0px -50% 0px'});secs.forEach(s=>io.observe(s));
 addEventListener('scroll',()=>{$('#bar').style.width=scrollY/(document.documentElement.scrollHeight-innerHeight)*100+'%'},{passive:true});
